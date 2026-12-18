@@ -1,476 +1,685 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Anurup Samanta — 3D ML Portfolio Cockpit</title>
-  <style>
-    :root {
-      --bg: #070B14;
-      --panel: rgba(15, 23, 42, 0.72);
-      --border: rgba(148, 163, 184, 0.18);
-      --cyan: #00F5D4;
-      --violet: #8B5CF6;
-      --cobalt: #3B82F6;
-      --text: #F8FAFC;
-      --muted: #94A3B8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 40%, #0F172A 0%, #070B14 75%);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    #scene {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-      touch-action: none;
-    }
-    #scene:active { cursor: grabbing; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta
+    name="description"
+    content="Portfolio of Anurup Samanta (CodeWithAnurup) — B.Tech CSE graduate and IIIT Bangalore Executive Diploma in Data Science & AI student seeking remote Data Science, ML, and Python roles in India."
+  >
+  <title>Anurup Samanta | Data Science &amp; ML Portfolio</title>
 
-    .hud-top {
-      position: fixed;
-      top: 18px;
-      left: 18px;
-      right: 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 14px;
-      pointer-events: none;
-      z-index: 10;
-    }
-    .glass-card {
-      pointer-events: auto;
-      background: var(--panel);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 20px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-    }
-    .bio-card { max-width: 440px; }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      color: var(--cyan);
-      margin-bottom: 8px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--cyan);
-      box-shadow: 0 0 10px var(--cyan);
-      animation: pulse 1.5s infinite ease-in-out;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.85); }
-    }
-    h1 {
-      font-size: clamp(1.15rem, 2.2vw, 1.55rem);
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      margin-bottom: 4px;
-    }
-    .role {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.78rem;
-      color: var(--cyan);
-      margin-bottom: 8px;
-    }
-    .bio-text {
-      font-size: 0.84rem;
-      line-height: 1.45;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-decoration: none;
-      color: var(--text);
-      border: 1px solid var(--border);
-      background: rgba(7, 11, 20, 0.75);
-      transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
-    }
-    .btn:hover {
-      border-color: var(--cyan);
-      transform: translateY(-1px);
-      box-shadow: 0 0 14px rgba(0, 245, 212, 0.22);
-    }
-    .btn-primary {
-      background: rgba(0, 245, 212, 0.14);
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
-    .hud-hint {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.74rem;
-      color: var(--muted);
-      max-width: 270px;
-      text-align: right;
-    }
-    .hud-bottom {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      padding: 8px 12px;
-      max-width: calc(100vw - 24px);
-    }
-    .node-chip {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.73rem;
-      padding: 6px 10px;
-      border-radius: 8px;
-      background: rgba(7, 11, 20, 0.8);
-      border: 1px solid var(--border);
-      color: var(--text);
-      text-decoration: none;
-      transition: border-color 0.2s, color 0.2s;
-    }
-    .node-chip:hover {
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
-    #tooltip {
-      position: fixed;
-      pointer-events: none;
-      z-index: 20;
-      padding: 8px 12px;
-      border-radius: 8px;
-      background: rgba(7, 11, 20, 0.92);
-      border: 1px solid var(--cyan);
-      color: var(--text);
-      font-size: 0.78rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      display: none;
-      box-shadow: 0 0 18px rgba(0, 245, 212, 0.25);
-    }
-    @media (max-width: 720px) {
-      .hud-hint { display: none; }
-      .bio-card { max-width: 100%; padding: 12px 14px; }
-    }
-  </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <canvas id="scene"></canvas>
+  <!-- Accessibility: Skip straight to main content -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <header class="hud-top">
-    <div class="glass-card bio-card">
-      <div class="status-pill"><span class="dot"></span>3D NEURAL COCKPIT // ONLINE</div>
-      <h1>ANURUP SAMANTA</h1>
-      <div class="role">DATA SCIENTIST · ML ENGINEER</div>
-      <p class="bio-text">
-        B.Tech CST '26 (JIS College of Engineering, Kalyani) · AICTE OIB-SIP Data Science Intern.
-        Engineering XGBoost, SARIMAX &amp; Scikit-learn pipelines deployed via FastAPI, React &amp; Docker.
-      </p>
-      <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/CodeWithAnurup" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn" href="https://www.linkedin.com/in/anurup-samanta" target="_blank" rel="noopener">LinkedIn</a>
-        <a class="btn" href="mailto:anurupsamanta62@gmail.com">Email</a>
-        <a class="btn" href="https://github.com/CodeWithAnurup/CodeWithAnurup" target="_blank" rel="noopener">Resume / Profile</a>
+  <!-- Site Header & Mobile-Friendly Navigation -->
+  <header class="site-header">
+    <nav class="navbar container" aria-label="Primary navigation">
+      <a class="nav-brand" href="#hero">CodeWithAnurup</a>
+
+      <div class="nav-controls">
+        <!-- Dark / Light Theme Toggle -->
+        <button
+          id="theme-toggle"
+          class="icon-btn"
+          type="button"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+        >
+          <span class="theme-icon" aria-hidden="true">🌙</span>
+        </button>
+
+        <!-- Mobile Hamburger Menu Toggle -->
+        <button
+          id="nav-toggle"
+          class="icon-btn nav-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="nav-menu"
+        >
+          <span class="hamburger" aria-hidden="true"></span>
+        </button>
       </div>
-    </div>
 
-    <div class="glass-card hud-hint">
-      DRAG TO ORBIT · SCROLL TO ZOOM<br/>
-      CLICK ANY FLOATING 3D MODULE TO OPEN REPOSITORY
-    </div>
+      <ul id="nav-menu" class="nav-menu">
+        <li><a href="#about">About</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#certifications">Certifications</a></li>
+        <li><a href="#resume">Resume</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
   </header>
 
-  <nav class="glass-card hud-bottom" aria-label="Flagship Projects">
-    <a class="node-chip" href="https://github.com/CodeWithAnurup/Car-Valuation-ML" target="_blank" rel="noopener">01 Car Dekho (R² 0.78)</a>
-    <a class="node-chip" href="https://github.com/CodeWithAnurup/PJME-Energy-Demand-Forecasting" target="_blank" rel="noopener">02 PJME Energy (SARIMAX)</a>
-    <a class="node-chip" href="https://github.com/CodeWithAnurup/california-housing-price-prediction" target="_blank" rel="noopener">03 Housing (RMSE -69.2%)</a>
-    <a class="node-chip" href="https://github.com/CodeWithAnurup/Churn-Prediction" target="_blank" rel="noopener">04 Bank Churn (ROC-AUC)</a>
-    <a class="node-chip" href="https://github.com/CodeWithAnurup/Diwali-sales-DS-project" target="_blank" rel="noopener">05 Diwali Sales EDA</a>
-  </nav>
+  <main id="main-content">
+    <!-- 1. Hero Section -->
+    <section id="hero" class="section hero">
+      <div class="container hero-content">
+        <p class="hero-eyebrow">Data Science &amp; Machine Learning · Remote (India)</p>
+        <h1 class="hero-title">Anurup Samanta</h1>
+        <p class="hero-subtitle">
+          Computer Science &amp; Technology graduate pursuing an
+          <strong>Executive Diploma in Data Science &amp; AI</strong> at IIIT Bangalore.
+          Seeking <strong>remote</strong> opportunities across India as a Data Science Intern,
+          ML Intern, Python Developer Intern, Junior ML Developer, or Junior Data Analyst.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#projects">View Projects</a>
+          <a class="btn btn-secondary" href="#resume">Resume</a>
+          <a class="btn btn-secondary" href="#contact">Contact Me</a>
+        </div>
+      </div>
+    </section>
 
-  <div id="tooltip"></div>
+    <!-- 2. About Section -->
+    <section id="about" class="section">
+      <div class="container">
+        <h2 class="section-title">About</h2>
+        <div class="about-grid">
+          <div class="about-content">
+            <p>
+              I am a Computer Science and Technology graduate with a strong interest in
+              Data Science, Machine Learning, and Artificial Intelligence. I enjoy exploring
+              data, performing Exploratory Data Analysis (EDA), and breaking complex
+              problems into structured, manageable steps.
+            </p>
+            <p>
+              I believe in understanding concepts deeply first and following them up with
+              practical, end-to-end implementation. I enjoy critical thinking, planning,
+              and sharing knowledge with others, with a long-term goal of becoming an
+              AI Engineer.
+            </p>
+            <p>
+              I am currently dedicated to completing my Executive Diploma in Data Science
+              &amp; AI from IIIT Bangalore and am available for <strong>remote roles across
+              India</strong>. Outside project building, I solve algorithmic problems on
+              HackerRank and LeetCode.
+            </p>
+          </div>
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+          <div class="about-highlights">
+            <div class="info-card">
+              <h3>Current Program</h3>
+              <p>Executive Diploma in Data Science &amp; AI — IIIT Bangalore</p>
+            </div>
+            <div class="info-card">
+              <h3>Undergraduate Degree</h3>
+              <p>B.Tech in Computer Science &amp; Technology — JIS College of Engineering (July 2026)</p>
+            </div>
+            <div class="info-card">
+              <h3>Experience &amp; Research</h3>
+              <p>AICTE OIB-SIP Data Science Intern (Oasis Infobyte, Aug 2026) · ISICVA 2026 (Springer Nature) Research Paper Presenter (Oct 2026)</p>
+            </div>
+            <div class="info-card">
+              <h3>Languages</h3>
+              <p>English (Professional), Bengali (Native), Hindi (Conversational)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    const canvas = document.getElementById('scene');
-    const tooltip = document.getElementById('tooltip');
+    <!-- 3. Skills Section -->
+    <section id="skills" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title">Skills</h2>
+        <div class="skills-grid">
+          <div class="skill-group">
+            <h3>Programming &amp; Databases</h3>
+            <ul class="skill-tags">
+              <li class="skill-tag">Python</li>
+              <li class="skill-tag">SQL</li>
+              <li class="skill-tag">C</li>
+              <li class="skill-tag">C++</li>
+              <li class="skill-tag">HTML</li>
+              <li class="skill-tag">CSS</li>
+              <li class="skill-tag">JavaScript (Basic)</li>
+              <li class="skill-tag">Java (Basic)</li>
+              <li class="skill-tag">MySQL</li>
+              <li class="skill-tag">SQLite</li>
+            </ul>
+          </div>
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+          <div class="skill-group">
+            <h3>Data Science &amp; Visualization</h3>
+            <ul class="skill-tags">
+              <li class="skill-tag">Pandas</li>
+              <li class="skill-tag">NumPy</li>
+              <li class="skill-tag">Matplotlib</li>
+              <li class="skill-tag">Seaborn</li>
+              <li class="skill-tag">Plotly</li>
+              <li class="skill-tag">EDA</li>
+              <li class="skill-tag">Data Cleaning</li>
+              <li class="skill-tag">Feature Engineering</li>
+              <li class="skill-tag">Statistical Analysis</li>
+              <li class="skill-tag">RFM &amp; CLV Analysis</li>
+            </ul>
+          </div>
 
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x070b14, 0.032);
+          <div class="skill-group">
+            <h3>Machine Learning &amp; NLP</h3>
+            <ul class="skill-tags">
+              <li class="skill-tag">Scikit-learn</li>
+              <li class="skill-tag">XGBoost</li>
+              <li class="skill-tag">Linear &amp; Logistic Regression</li>
+              <li class="skill-tag">Random Forest</li>
+              <li class="skill-tag">SVM &amp; KNN</li>
+              <li class="skill-tag">K-Means &amp; PCA</li>
+              <li class="skill-tag">Cross-Validation</li>
+              <li class="skill-tag">GridSearchCV</li>
+              <li class="skill-tag">TF-IDF &amp; Text Classification</li>
+              <li class="skill-tag">OpenCV</li>
+            </ul>
+          </div>
 
-    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 150);
-    camera.position.set(0, 2.2, 11.5);
+          <div class="skill-group">
+            <h3>Backend, Apps &amp; DevOps</h3>
+            <ul class="skill-tags">
+              <li class="skill-tag">FastAPI</li>
+              <li class="skill-tag">Flask</li>
+              <li class="skill-tag">Streamlit</li>
+              <li class="skill-tag">PySide6</li>
+              <li class="skill-tag">REST APIs</li>
+              <li class="skill-tag">Git &amp; GitHub</li>
+              <li class="skill-tag">Docker</li>
+              <li class="skill-tag">GitHub Actions</li>
+              <li class="skill-tag">Render &amp; Railway</li>
+              <li class="skill-tag">Linux / Ubuntu</li>
+            </ul>
+          </div>
+        </div>
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.minDistance = 5.5;
-    controls.maxDistance = 20;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.55;
+        <!-- Separated Current Learning & Exploration Track -->
+        <div class="skills-learning">
+          <h3>Currently Learning &amp; Exploring</h3>
+          <p class="skills-learning-note">
+            Active study and exploration areas — kept separate from production-ready skills.
+          </p>
+          <ul class="skill-tags">
+            <li class="skill-tag">Deep Learning (Learning)</li>
+            <li class="skill-tag">Neural Networks (Learning)</li>
+            <li class="skill-tag">Local System Services (Learning)</li>
+            <li class="skill-tag">Generative AI (Exploring)</li>
+            <li class="skill-tag">LLMs (Exploring)</li>
+            <li class="skill-tag">AI Agents (Exploring)</li>
+            <li class="skill-tag">MCP (Exploring)</li>
+            <li class="skill-tag">Reinforcement Learning (Exploring)</li>
+            <li class="skill-tag">CNN &amp; RAG (Planned)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
 
-    // Neural Particle Galaxy
-    const particleCount = 1400;
-    const positions = new Float32Array(particleCount * 3);
-    const colors = new Float32Array(particleCount * 3);
-    const palette = [
-      new THREE.Color('#00F5D4'),
-      new THREE.Color('#3B82F6'),
-      new THREE.Color('#8B5CF6')
-    ];
+    <!-- 4. Projects Section -->
+    <section id="projects" class="section">
+      <div class="container">
+        <h2 class="section-title">Featured Projects</h2>
+        <p class="section-subtitle">
+          Selected Data Science, Machine Learning, and Python engineering projects.
+        </p>
 
-    for (let i = 0; i < particleCount; i++) {
-      const radius = 3.2 + Math.random() * 14;
-      const angle = Math.random() * Math.PI * 2;
-      const spreadY = (Math.random() - 0.5) * 6.5;
-      positions[i * 3] = Math.cos(angle) * radius;
-      positions[i * 3 + 1] = spreadY;
-      positions[i * 3 + 2] = Math.sin(angle) * radius;
+        <div class="projects-grid">
+          <article class="project-card">
+            <div>
+              <h3>Used Car Price Prediction (Car Valuation ML)</h3>
+              <p>
+                End-to-end regression pipeline predicting used car resale prices across 29
+                brands on 3,517 cleaned CarDekho records (R&sup2; = 0.78). Includes IQR
+                outlier capping, log1p target transform, 5-fold CV comparing Linear Regression,
+                Random Forest, and XGBoost, and a FastAPI + React + Docker web app.
+              </p>
+              <ul class="project-tech">
+                <li class="skill-tag">Python</li>
+                <li class="skill-tag">XGBoost</li>
+                <li class="skill-tag">Scikit-learn</li>
+                <li class="skill-tag">FastAPI</li>
+                <li class="skill-tag">React</li>
+                <li class="skill-tag">Docker</li>
+              </ul>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://github.com/CodeWithAnurup/Car-Valuation-ML"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Repo
+              </a>
+            </div>
+          </article>
 
-      const c = palette[i % palette.length];
-      colors[i * 3] = c.r;
-      colors[i * 3 + 1] = c.g;
-      colors[i * 3 + 2] = c.b;
-    }
+          <article class="project-card">
+            <div>
+              <h3>AI Text Detector</h3>
+              <p>
+                Classifies whether text is AI-generated using GPT-2 perplexity,
+                sentence-level burstiness, token count, and type-token ratio with a
+                calibrated Scikit-learn classifier and Streamlit UI. Achieved 96.67%
+                accuracy and 0.9989 ROC-AUC on a balanced 150-sample test set.
+              </p>
+              <ul class="project-tech">
+                <li class="skill-tag">Python</li>
+                <li class="skill-tag">GPT-2</li>
+                <li class="skill-tag">Scikit-learn</li>
+                <li class="skill-tag">Streamlit</li>
+              </ul>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://github.com/CodeWithAnurup/ai-text-detector"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Repo
+              </a>
+            </div>
+          </article>
 
-    const galaxyGeo = new THREE.BufferGeometry();
-    galaxyGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    galaxyGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const galaxyMat = new THREE.PointsMaterial({
-      size: 0.075,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.85
-    });
-    const galaxy = new THREE.Points(galaxyGeo, galaxyMat);
-    scene.add(galaxy);
+          <article class="project-card">
+            <div>
+              <h3>RFM Customer Intelligence Dashboard</h3>
+              <p>
+                Interactive customer segmentation dashboard built with Recency, Frequency,
+                and Monetary (RFM) scoring across 541,909 transactions, 4,372 customers,
+                and 38 markets. Features quartile scoring, value tiers, lifecycle stages,
+                and market filters.
+              </p>
+              <ul class="project-tech">
+                <li class="skill-tag">Python</li>
+                <li class="skill-tag">Streamlit</li>
+                <li class="skill-tag">Pandas</li>
+                <li class="skill-tag">Plotly</li>
+              </ul>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://github.com/CodeWithAnurup/rfm-customer-intelligence"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Repo
+              </a>
+            </div>
+          </article>
 
-    // Glowing Wireframe Icosahedron Core
-    const coreGroup = new THREE.Group();
-    const outerIco = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.55, 1),
-      new THREE.MeshBasicMaterial({ color: 0x00f5d4, wireframe: true, transparent: true, opacity: 0.55 })
-    );
-    const innerIco = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.95, 0),
-      new THREE.MeshBasicMaterial({ color: 0x8b5cf6, wireframe: true, transparent: true, opacity: 0.85 })
-    );
-    const orbitRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.35, 0.018, 12, 96),
-      new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.45 })
-    );
-    orbitRing.rotation.x = Math.PI / 2.4;
-    coreGroup.add(outerIco, innerIco, orbitRing);
-    scene.add(coreGroup);
+          <article class="project-card">
+            <div>
+              <h3>California Housing Price Prediction</h3>
+              <p>
+                End-to-end regression pipeline predicting median district housing prices
+                across 20,641 California census records (8 numerical + 1 categorical features).
+                Uses income-stratified sampling, ColumnTransformer, standard scaling, and
+                10-fold CV, reducing RMSE by 69.2% (~$50,000 mean RMSE with Random Forest).
+              </p>
+              <ul class="project-tech">
+                <li class="skill-tag">Python</li>
+                <li class="skill-tag">Scikit-learn</li>
+                <li class="skill-tag">Pandas</li>
+                <li class="skill-tag">NumPy</li>
+              </ul>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://github.com/CodeWithAnurup/california-housing-price-prediction"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Repo
+              </a>
+            </div>
+          </article>
 
-    // 4 Clickable 3D Holographic Project Panels
-    const projects = [
-      {
-        code: '01 // CAR DEKHO ML',
-        metric: 'R² = 0.78 · 3,517 rows',
-        stack: 'XGBoost · FastAPI · React · Docker',
-        accent: '#00F5D4',
-        url: 'https://github.com/CodeWithAnurup/Car-Valuation-ML'
-      },
-      {
-        code: '02 // PJME ENERGY',
-        metric: 'SARIMAX · 145K+ hourly',
-        stack: 'Time Series · ADF · Seasonal Decomp',
-        accent: '#8B5CF6',
-        url: 'https://github.com/CodeWithAnurup/PJME-Energy-Demand-Forecasting'
-      },
-      {
-        code: '03 // CALIFORNIA HOUSING',
-        metric: 'RMSE ↓ 69.2%',
-        stack: 'Scikit-learn · Scaling · Imputation',
-        accent: '#3B82F6',
-        url: 'https://github.com/CodeWithAnurup/california-housing-price-prediction'
-      },
-      {
-        code: '04 // BANK CHURN',
-        metric: 'ROC-AUC · Classification',
-        stack: 'Random Forest · LogReg · Metrics',
-        accent: '#00F5D4',
-        url: 'https://github.com/CodeWithAnurup/Churn-Prediction'
-      }
-    ];
+          <article class="project-card">
+            <div>
+              <h3>Bank Customer Churn Prediction</h3>
+              <p>
+                Binary classification pipeline on 10,000 customer records (14 features) to
+                identify high-risk churn customers. Compares five classifiers including
+                Logistic Regression and Random Forest, reaching 86.75% best-model accuracy
+                evaluated with Confusion Matrix, Precision, Recall, and ROC-AUC.
+              </p>
+              <ul class="project-tech">
+                <li class="skill-tag">Python</li>
+                <li class="skill-tag">Scikit-learn</li>
+                <li class="skill-tag">Pandas</li>
+                <li class="skill-tag">Seaborn</li>
+              </ul>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://github.com/CodeWithAnurup/Churn-Prediction"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Repo
+              </a>
+            </div>
+          </article>
 
-    function makePanelTexture(proj, highlighted = false) {
-      const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 256;
-      const ctx = c.getContext('2d');
+          <article class="project-card">
+            <div>
+              <h3>PJME Hourly Energy Demand Forecasting</h3>
+              <p>
+                Time-series forecasting on 145,366 hourly PJM Interconnection electricity
+                demand records (2002–2018) with a 12-month holdout split. Includes
+                resampling, seasonal decomposition, ADF stationarity testing, ACF/PACF
+                diagnostics, and SARIMAX / auto_arima modeling.
+              </p>
+              <ul class="project-tech">
+                <li class="skill-tag">Python</li>
+                <li class="skill-tag">Statsmodels</li>
+                <li class="skill-tag">pmdarima</li>
+                <li class="skill-tag">Pandas</li>
+              </ul>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://github.com/CodeWithAnurup/PJME-Energy-Demand-Forecasting"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Repo
+              </a>
+            </div>
+          </article>
 
-      ctx.fillStyle = highlighted ? 'rgba(15, 23, 42, 0.96)' : 'rgba(7, 11, 20, 0.88)';
-      ctx.fillRect(0, 0, c.width, c.height);
+          <article class="project-card">
+            <div>
+              <h3>EDA Viewer — Automated EDA Tool</h3>
+              <p>
+                Streamlit application automating initial exploratory data analysis for CSV,
+                TSV, Excel, JSON, and Parquet datasets. Summarizes shape, memory, duplicates,
+                missing values, distribution/correlation plots, IQR outlier detection, and
+                exportable reports.
+              </p>
+              <ul class="project-tech">
+                <li class="skill-tag">Python</li>
+                <li class="skill-tag">Streamlit</li>
+                <li class="skill-tag">Pandas</li>
+                <li class="skill-tag">Plotly</li>
+              </ul>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://github.com/CodeWithAnurup/EDA-Viewer"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Repo
+              </a>
+            </div>
+          </article>
 
-      ctx.strokeStyle = proj.accent;
-      ctx.lineWidth = highlighted ? 8 : 4;
-      ctx.strokeRect(6, 6, c.width - 12, c.height - 12);
+          <article class="project-card">
+            <div>
+              <h3>Hybrid Movie Recommender System</h3>
+              <p>
+                Content-based movie recommender built across 4,772 movies using genres,
+                keywords, overviews, cast, and director metadata with cosine similarity
+                (70.02% Top-5 genre overlap vs. 50.28% random baseline), plus a Random
+                Forest rating classifier (83.72% accuracy).
+              </p>
+              <ul class="project-tech">
+                <li class="skill-tag">Python</li>
+                <li class="skill-tag">Scikit-learn</li>
+                <li class="skill-tag">NLTK</li>
+                <li class="skill-tag">Streamlit</li>
+              </ul>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://github.com/CodeWithAnurup/Hybrid-Movie-Recommender-System"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Repo
+              </a>
+            </div>
+          </article>
+        </div>
 
-      ctx.fillStyle = proj.accent;
-      ctx.font = 'bold 22px ui-monospace, monospace';
-      ctx.fillText(proj.code, 28, 52);
+        <div class="section-footer">
+          <a
+            class="btn btn-primary"
+            href="https://github.com/CodeWithAnurup?tab=repositories"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View All Repositories on GitHub
+          </a>
+        </div>
+      </div>
+    </section>
 
-      ctx.fillStyle = '#F8FAFC';
-      ctx.font = 'bold 38px sans-serif';
-      ctx.fillText(proj.metric, 28, 118);
+    <!-- 5. Certifications Section -->
+    <section id="certifications" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title">Certifications &amp; Internships</h2>
+        <div class="certifications-grid">
+          <article class="cert-card">
+            <div>
+              <h3>Research Paper Presentation (Springer Nature)</h3>
+              <p class="cert-meta">ISICVA 2026 · October 2026</p>
+              <p class="cert-id">Co-authored spam detection paper using Monarch Butterfly Optimization</p>
+            </div>
+          </article>
 
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = '21px ui-monospace, monospace';
-      ctx.fillText(proj.stack, 28, 166);
+          <article class="cert-card">
+            <div>
+              <h3>AICTE OIB-SIP Internship in Data Science</h3>
+              <p class="cert-meta">Oasis Infobyte · August 2026</p>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://drive.google.com/drive/folders/1I-pbODUwYhnAvpXnLRgiT-f_BL0TaW-L?usp=drive_link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Credential Link
+              </a>
+            </div>
+          </article>
 
-      ctx.fillStyle = proj.accent;
-      ctx.font = 'bold 20px ui-monospace, monospace';
-      ctx.fillText('[ CLICK TO LAUNCH REPO ↗ ]', 28, 218);
+          <article class="cert-card">
+            <div>
+              <h3>NPTEL Online Certification of Internet of Things</h3>
+              <p class="cert-meta">MSDE Skill India · April 2025</p>
+            </div>
+          </article>
 
-      return new THREE.CanvasTexture(c);
-    }
+          <article class="cert-card">
+            <div>
+              <h3>Cyber Security</h3>
+              <p class="cert-meta">ARDENT COMPUTECH PVT LTD · February 2025</p>
+            </div>
+          </article>
 
-    const panelMeshes = [];
-    const orbitRadius = 4.9;
+          <article class="cert-card">
+            <div>
+              <h3>NPTEL Online Certification: Fundamentals of Artificial Intelligence</h3>
+              <p class="cert-meta">MSDE Skill India · October 2024</p>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://drive.google.com/file/d/1b2UWk64AJJX9_EbMbymguul2JsbZRJBb/view?usp=drive_link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Credential Link
+              </a>
+            </div>
+          </article>
 
-    projects.forEach((proj, idx) => {
-      const baseTex = makePanelTexture(proj, false);
-      const hoverTex = makePanelTexture(proj, true);
-      const mat = new THREE.MeshBasicMaterial({
-        map: baseTex,
-        transparent: true,
-        side: THREE.DoubleSide
-      });
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), mat);
-      const angle = (idx / projects.length) * Math.PI * 2;
-      mesh.userData = { proj, baseTex, hoverTex, angle, phase: idx * 1.4 };
-      scene.add(mesh);
-      panelMeshes.push(mesh);
-    });
+          <article class="cert-card">
+            <div>
+              <h3>Python with Django</h3>
+              <p class="cert-meta">MTA LEARNING · July 2024</p>
+            </div>
+          </article>
 
-    // Raycasting for hover & click
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let hoveredMesh = null;
-    let pointerDownPos = { x: 0, y: 0 };
+          <article class="cert-card">
+            <div>
+              <h3>Operating Systems and You: Becoming a Power User</h3>
+              <p class="cert-meta">Google · April 2024</p>
+              <p class="cert-id">Credential ID: P6JFPMWAJA5F</p>
+            </div>
+          </article>
 
-    function updatePointer(clientX, clientY) {
-      pointer.x = (clientX / window.innerWidth) * 2 - 1;
-      pointer.y = -(clientY / window.innerHeight) * 2 + 1;
-    }
+          <article class="cert-card">
+            <div>
+              <h3>AWS Academy Graduate – Cloud Foundation</h3>
+              <p class="cert-meta">Amazon Web Services (AWS) · February 2024</p>
+            </div>
+          </article>
 
-    window.addEventListener('pointermove', (e) => {
-      updatePointer(e.clientX, e.clientY);
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(panelMeshes);
+          <article class="cert-card">
+            <div>
+              <h3>AWS Academy Graduate – Machine Learning Foundations</h3>
+              <p class="cert-meta">Amazon Web Services (AWS) · January 2024</p>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://drive.google.com/file/d/1OSzXZfwxuwY7ThB029GJXniREpqtjj1l/view?usp=drive_link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Credential Link
+              </a>
+            </div>
+          </article>
 
-      if (hits.length > 0) {
-        const hit = hits[0].object;
-        if (hoveredMesh !== hit) {
-          if (hoveredMesh) hoveredMesh.material.map = hoveredMesh.userData.baseTex;
-          hoveredMesh = hit;
-          hoveredMesh.material.map = hoveredMesh.userData.hoverTex;
-          hoveredMesh.scale.set(1.07, 1.07, 1.07);
-        }
-        canvas.style.cursor = 'pointer';
-        tooltip.style.display = 'block';
-        tooltip.style.left = `${e.clientX + 14}px`;
-        tooltip.style.top = `${e.clientY + 14}px`;
-        tooltip.textContent = `${hit.userData.proj.code} — Open GitHub ↗`;
-      } else {
-        if (hoveredMesh) {
-          hoveredMesh.material.map = hoveredMesh.userData.baseTex;
-          hoveredMesh.scale.set(1, 1, 1);
-          hoveredMesh = null;
-        }
-        canvas.style.cursor = 'grab';
-        tooltip.style.display = 'none';
-      }
-    });
+          <article class="cert-card">
+            <div>
+              <h3>Data Structures</h3>
+              <p class="cert-meta">University of California, San Diego · January 2024</p>
+              <p class="cert-id">Credential ID: GPXL99WU6N5N</p>
+            </div>
+            <div class="project-links">
+              <a
+                class="btn btn-secondary btn-sm"
+                href="https://drive.google.com/file/d/1LV5x-5FuUut_sPoqAncY3X8oojqHFnmD/view?usp=drive_link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Credential Link
+              </a>
+            </div>
+          </article>
+        </div>
 
-    canvas.addEventListener('pointerdown', (e) => {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
-    });
+        <div class="section-footer">
+          <a
+            class="btn btn-secondary"
+            href="https://drive.google.com/drive/folders/1zC2ApiYzNaGPWGdbc4gZm-JcSbOGCSGb?usp=drive_link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View All Certifications Folder
+          </a>
+        </div>
+      </div>
+    </section>
 
-    canvas.addEventListener('pointerup', (e) => {
-      const dx = e.clientX - pointerDownPos.x;
-      const dy = e.clientY - pointerDownPos.y;
-      if (Math.hypot(dx, dy) > 8) return;
+    <!-- 6. Resume Section -->
+    <section id="resume" class="section">
+      <div class="container resume-box">
+        <h2 class="section-title">Resume</h2>
+        <p class="section-subtitle">
+          Download my resume PDF for a concise overview of my education, projects,
+          technical skills, and certifications.
+        </p>
+        <div class="resume-actions">
+          <a
+            class="btn btn-primary"
+            href="assets/resume.pdf"
+            download="Anurup_Samanta_Resume.pdf"
+          >
+            Download Resume (PDF)
+          </a>
+          <a
+            class="btn btn-secondary"
+            href="assets/resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View in Browser
+          </a>
+        </div>
+      </div>
+    </section>
 
-      updatePointer(e.clientX, e.clientY);
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(panelMeshes);
-      if (hits.length > 0) {
-        window.open(hits[0].object.userData.proj.url, '_blank', 'noopener');
-      }
-    });
+    <!-- 7. Contact Section -->
+    <section id="contact" class="section section-alt">
+      <div class="container">
+        <h2 class="section-title">Contact</h2>
+        <p class="section-subtitle">
+          Open to remote Data Science, Machine Learning, and Python internships or
+          entry-level roles across India.
+        </p>
+        <div class="contact-links">
+          <a class="btn btn-primary" href="mailto:anurupsamanta62@gmail.com">
+            anurupsamanta62@gmail.com
+          </a>
+          <a
+            class="btn btn-secondary"
+            href="https://github.com/CodeWithAnurup"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            class="btn btn-secondary"
+            href="https://www.linkedin.com/in/anurup-samanta/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            LinkedIn
+          </a>
+          <a
+            class="btn btn-secondary"
+            href="https://www.kaggle.com/anurup000"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Kaggle
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <p>
+        &copy; <span id="current-year"></span> Anurup Samanta (CodeWithAnurup).
+        Built with plain HTML, CSS &amp; JS.
+      </p>
+    </div>
+  </footer>
 
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-
-      outerIco.rotation.y = t * 0.25;
-      outerIco.rotation.x = t * 0.14;
-      innerIco.rotation.y = -t * 0.4;
-      galaxy.rotation.y = t * 0.025;
-
-      panelMeshes.forEach((mesh) => {
-        const a = mesh.userData.angle + t * 0.14;
-        mesh.position.x = Math.cos(a) * orbitRadius;
-        mesh.position.z = Math.sin(a) * orbitRadius;
-        mesh.position.y = Math.sin(t * 1.1 + mesh.userData.phase) * 0.45;
-        mesh.lookAt(camera.position);
-      });
-
-      controls.update();
-      renderer.render(scene, camera);
-    }
-    animate();
-  </script>
+  <!-- Main Script -->
+  <script src="js/main.js" defer></script>
 </body>
 </html>
